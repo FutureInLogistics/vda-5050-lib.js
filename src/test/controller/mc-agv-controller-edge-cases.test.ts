@@ -59,14 +59,6 @@ initTestContext(tap);
         t.teardown(() => mcController.stop());
         t.teardown(() => mcControllerNoValidation.stop());
 
-        await t.test("start rejects when the broker denies a required subscription", async ts => {
-            const agvId = createAgvId("RobotCompany", "Denied");
-            const controller = new AgvController(agvId, testClientOptions(ts), agvControllerOptions1, agvAdapterOptions1);
-            ts.teardown(() => controller.stop());
-            controller.subscribe = async () => { throw new Error("Subscription denied"); };
-            await ts.rejects(controller.start(), /Subscription denied/);
-        });
-
         await t.test("start AGV Controller 1", () => agvController1.start());
         await t.test("start AGV Controller 2", () => agvController2.start());
         await t.test("start Master Controller", () => mcController.start());

@@ -878,7 +878,13 @@ export abstract class Client {
                 return;
             }
 
-            this._mqtt.subscribe(mqttTopic, mqttOptions, err => {
+            this._mqtt.subscribe(mqttTopic, mqttOptions, (err, _grants, packet) => {
+                // MQTT.js 4 returned denied grants without an error. Keep the local handler for resubscription on reconnect.
+                if (err && packet?.cmd === "suback") {
+                    console.warn("Broker denied subscription to %s: %s", mqttTopic, err.message);
+                    resolve(id);
+                    return;
+                }
                 if (err) {
                     // Subscription errors dispatched immediataly and synchronously: invalid
                     // topic structure regarding use of wildcards, and client is disconnecting
@@ -1196,10 +1202,10 @@ export abstract class Client {
         return new Promise<void>((resolve, reject) => {
             this.debug("Connecting to %s", connectionUrl);
             const mqtt = this._mqtt = mqttjs.connect(connectionUrl, mqttOpts);
-            const onceFailureListener = (error = new Error("MQTT connection closed before CONNACK")) => {
+            const onceFailureListener = (error?: Error) => {
                 this._mqtt = undefined;
                 mqtt.end(true, () => {
-                    reject(error);
+                    reject(error ?? new Error("MQTT connection closed before connecting"));
                 });
             };
 

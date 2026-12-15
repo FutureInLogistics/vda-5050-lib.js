@@ -67,6 +67,23 @@ tap.test("Client Edge Cases", async t => {
     const agvId = createAgvId("RobotCompany", "001");
     const clientOptions = testClientOptions(t);
 
+    await t.test("broker denial warns but keeps the local subscription for reconnect", async ts => {
+        const client = new TestClient(clientOptions);
+        ts.teardown(() => client.stop());
+        await client.start();
+        client["_mqtt"].once("packetreceive", packet => {
+            if (packet.cmd === "suback") {
+                packet.granted = [0x80];
+            }
+        });
+        const warnings = consoleRedirect("warn");
+        ts.teardown(() => { warnings(); });
+        const id = await client.subscribe(Topic.Visualization, agvId, () => { });
+        ts.match(warnings(), [/denied.*visualization/]);
+        ts.match(client["_subscriptionManager"].getAll(), [/\/visualization$/]);
+        await client.unsubscribe(id);
+    });
+
     /* ------------------------------------------------------------------ */
     /* FR-07: Selective inbound/outbound validation                       */
     /* ------------------------------------------------------------------ */
