@@ -1,7 +1,7 @@
 /*! Copyright (c) 2021 Siemens AG. Licensed under the MIT License. */
 
 import Debug from "debug";
-import { Client as Mqtt, connect, IClientOptions, IClientPublishOptions, IClientSubscribeOptions, QoS } from "mqtt";
+import mqttjs, { IClientOptions, IClientPublishOptions, IClientSubscribeOptions, MqttClient } from "mqtt";
 import { v4 as uuidv4 } from "uuid";
 
 import {
@@ -144,7 +144,8 @@ export interface MqttTransportOptions {
      * `mqtt://localhost:1883`).
      *
      * Supported protocols include `mqtt`, `mqtts`, `tcp`, `tls`, `ws`, `wss`,
-     * `wx`, `wxs` (WeChat Mini), `ali`, `alis` (Ali Mini).
+     * `wx`, `wxs` (WeChat Mini), `ali`, `alis` (Ali Mini). In Node.js, use
+     * `mqtt+unix:///path/to/mqtt.sock` to connect over a Unix socket.
      *
      * @remarks You can also specify `mqtt` or `mqtts` if the client runs in a
      * browser to open a (secure) websocket connection.
@@ -421,7 +422,7 @@ export abstract class Client {
      */
     public readonly debug: Debug.Debugger;
 
-    private _mqtt: Mqtt;
+    private _mqtt: MqttClient;
     private _isStarted: boolean;
     private _isStopping: boolean;
     private _connectionState: "online" | "offline" | "broken";
@@ -868,7 +869,7 @@ export abstract class Client {
                 return;
             }
 
-            const mqttOptions: IClientSubscribeOptions = { qos: 0 as QoS, rap: true, rh: 0 };
+            const mqttOptions: IClientSubscribeOptions = { qos: 0, rap: true, rh: 0 };
 
             if (!this._mqtt.connected) {
                 this.debug("Subscribe on MQTT topic %s with id %s while offline", mqttTopic, id);
@@ -1194,8 +1195,8 @@ export abstract class Client {
 
         return new Promise<void>((resolve, reject) => {
             this.debug("Connecting to %s", connectionUrl);
-            const mqtt = this._mqtt = connect(connectionUrl, mqttOpts);
-            const onceFailureListener = error => {
+            const mqtt = this._mqtt = mqttjs.connect(connectionUrl, mqttOpts);
+            const onceFailureListener = (error = new Error("MQTT connection closed before CONNACK")) => {
                 this._mqtt = undefined;
                 mqtt.end(true, () => {
                     reject(error);
@@ -1411,7 +1412,7 @@ export abstract class Client {
     }
 
     private _withMqttProperties(pub: any) {
-        pub.qos = 0 as QoS;
+        pub.qos = 0;
         switch (this.clientOptions.transport.protocolVersion) {
             case "5.0":
                 pub.properties = {

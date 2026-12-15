@@ -1087,7 +1087,7 @@ export class AgvController extends AgvClient {
 
     protected async onStarted() {
         await super.onStarted();
-        this._attachAdapter();
+        await this._attachAdapter();
     }
 
     protected async onStopping() {
@@ -1139,19 +1139,15 @@ export class AgvController extends AgvClient {
         return opts;
     }
 
-    private _attachAdapter() {
+    private async _attachAdapter() {
         this.debug("Invoking attach handler");
-        this._agvAdapter.attach({
-            attached: async initialState => {
-                // Ensure subscriptions on orders and instant actions are
-                // registered with the broker before publishing the initial
-                // state. A Master Control may observe this state to immediately
-                // trigger initial instant actions or orders.
-                this.updatePartialState(initialState, false);
-                await this._subscribeOnStarted();
-                this._publishCurrentState();
-            },
+        const initialState = await new Promise<Partial<Headerless<State>>>(resolve => {
+            this._agvAdapter.attach({ attached: resolve });
         });
+        // Master control may send orders as soon as it sees the initial state.
+        this.updatePartialState(initialState, false);
+        await this._subscribeOnStarted();
+        this._publishCurrentState();
     }
 
     private _detachAdapter() {
