@@ -77,7 +77,7 @@ npm install vda-5050-lib
 ```
 
 This package uses ECMAScript version `ES2019` and module format `commonjs`. It
-runs in [Node.js](https://nodejs.org) v11 or newer and in modern browsers.
+runs in [Node.js](https://nodejs.org) v16 or newer and in modern browsers.
 
 ## Getting started
 
@@ -236,7 +236,7 @@ The *Client* class also provides a rich set of configurable options that control
 MQTT communication features, including
 
 * MQTT protocol version (3.1.1, 5.0)
-* MQTT transport options: TCP, WebSocket, TLS
+* MQTT transport options: TCP, WebSocket, TLS, Unix sockets (`mqtt+unix:///path/to/mqtt.sock` in Node.js)
 * MQTT topic structure
 * Automatic reconnect to MQTT broker
 * Regular heartbeat exchange with MQTT broker
